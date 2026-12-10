@@ -465,7 +465,7 @@
       }
     }
 
-    // snake
+    // serpent
     if (snake.length) {
       var pts = snakePoints(t);
 
@@ -473,58 +473,86 @@
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
 
-      // outer glow
-      ctx.shadowColor = 'rgba(40,240,200,.85)';
-      ctx.shadowBlur = 28;
-      ctx.strokeStyle = 'rgba(40,240,200,.35)';
-      ctx.lineWidth = CELL * 0.8;
-      drawPath(pts); ctx.stroke();
-
-      // body
-      ctx.shadowBlur = 12;
-      var lg = ctx.createLinearGradient(
-        pts[0].x, pts[0].y,
-        pts[pts.length - 1].x, pts[pts.length - 1].y
-      );
-      lg.addColorStop(0, '#7cffe4');
-      lg.addColorStop(0.45, 'rgba(40,240,200,.95)');
-      lg.addColorStop(1, 'rgba(20,140,160,.55)');
-      ctx.strokeStyle = lg;
-      ctx.lineWidth = CELL * 0.62;
-      drawPath(pts); ctx.stroke();
-
-      // highlight
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(220,255,250,.28)';
-      ctx.lineWidth = CELL * 0.16;
-      var hp = pts.map(function (p) { return { x: p.x, y: p.y - CELL * 0.12 }; });
-      drawPath(hp); ctx.stroke();
-      ctx.restore();
-
-      // head
-      var h = pts[0];
-      var d = dir;
+      // ombre portée
       ctx.save();
-      ctx.shadowColor = 'rgba(40,240,200,.9)';
-      ctx.shadowBlur = 22;
-      ctx.fillStyle = '#b6fff2';
-      ctx.beginPath();
-      ctx.arc(h.x, h.y, CELL * 0.36, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.translate(0, CELL * 0.16);
+      ctx.strokeStyle = 'rgba(0,0,0,.30)';
+      ctx.lineWidth = CELL * 0.7;
+      drawPath(pts); ctx.stroke();
       ctx.restore();
 
-      var px = -d.y, py = d.x;
-      var eyeFwd = CELL * 0.13, eyeSide = CELL * 0.16;
-      var eyes = [
-        { x: h.x + d.x * eyeFwd + px * eyeSide, y: h.y + d.y * eyeFwd + py * eyeSide },
-        { x: h.x + d.x * eyeFwd - px * eyeSide, y: h.y + d.y * eyeFwd - py * eyeSide }
-      ];
-      for (var e = 0; e < 2; e++) {
-        ctx.fillStyle = '#04120f';
-        ctx.beginPath();
-        ctx.arc(eyes[e].x, eyes[e].y, CELL * 0.075, 0, Math.PI * 2);
-        ctx.fill();
+      // halo
+      ctx.shadowColor = 'rgba(40,240,200,.85)';
+      ctx.shadowBlur = 26;
+      ctx.strokeStyle = 'rgba(40,240,200,.30)';
+      ctx.lineWidth = CELL * 0.88;
+      drawPath(pts); ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // corps en segments lisses, effilé vers la queue
+      for (var s = pts.length - 1; s >= 0; s--) {
+        var kk = s / Math.max(1, pts.length - 1);
+        var rr2 = CELL * (0.345 - 0.15 * kk);
+        var g2 = ctx.createRadialGradient(pts[s].x - rr2 * 0.4, pts[s].y - rr2 * 0.4, rr2 * 0.1, pts[s].x, pts[s].y, rr2);
+        g2.addColorStop(0, 'rgba(198,255,246,.98)');
+        g2.addColorStop(0.55, 'rgba(40,240,200,' + (0.96 - kk * 0.22).toFixed(3) + ')');
+        g2.addColorStop(1, 'rgba(14,112,134,' + (0.86 - kk * 0.30).toFixed(3) + ')');
+        ctx.fillStyle = g2;
+        ctx.beginPath(); ctx.arc(pts[s].x, pts[s].y, rr2, 0, Math.PI * 2); ctx.fill();
       }
+
+      // écailles
+      ctx.strokeStyle = 'rgba(255,255,255,.10)';
+      ctx.lineWidth = 1.4;
+      for (var q = 2; q < pts.length - 1; q += 2) {
+        ctx.beginPath();
+        ctx.arc(pts[q].x, pts[q].y, CELL * 0.2, Math.PI * 0.15, Math.PI * 0.85);
+        ctx.stroke();
+      }
+
+      // tête expressif orientée
+      var dd = dir;
+      var ang = Math.atan2(dd.y, dd.x);
+      ctx.save();
+      ctx.translate(pts[0].x, pts[0].y);
+      ctx.rotate(ang);
+      ctx.shadowColor = 'rgba(40,240,200,.95)';
+      ctx.shadowBlur = 22;
+      var hg = ctx.createLinearGradient(-CELL * 0.42, 0, CELL * 0.46, 0);
+      hg.addColorStop(0, '#2fe6c1');
+      hg.addColorStop(0.62, '#c8fff5');
+      hg.addColorStop(1, '#f2fffd');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, CELL * 0.45, CELL * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      var eyeOffsets = [[CELL * 0.09, -CELL * 0.18], [CELL * 0.09, CELL * 0.18]];
+      for (var ey = 0; ey < 2; ey++) {
+        var ox = eyeOffsets[ey][0], oy = eyeOffsets[ey][1];
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(ox, oy, CELL * 0.11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#04120f';
+        ctx.beginPath(); ctx.arc(ox + CELL * 0.035, oy, CELL * 0.058, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.95)';
+        ctx.beginPath(); ctx.arc(ox + CELL * 0.065, oy - CELL * 0.035, CELL * 0.02, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // langue qui flick
+      if (Math.sin(performance.now() / 260) > 0.55) {
+        ctx.strokeStyle = '#ff4d7d';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(CELL * 0.4, 0);
+        ctx.lineTo(CELL * 0.62, 0);
+        ctx.moveTo(CELL * 0.62, 0);
+        ctx.lineTo(CELL * 0.74, -CELL * 0.055);
+        ctx.moveTo(CELL * 0.62, 0);
+        ctx.lineTo(CELL * 0.74, CELL * 0.055);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     // particles
